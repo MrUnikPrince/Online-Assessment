@@ -117,3 +117,46 @@ async function submitAttempt(req, res) {
         });
     }
 }
+
+// GET /attempts/:id/result
+// User-only: Fetch result of a submitted attempt
+
+async function getAttemptResult(req, res) {
+  try {
+    // 1. Authentication
+    // - Ensure user is authenticated
+    // - If not, return 401 Unauthorized
+
+    // 2. Validate Attempt ID
+    // - Ensure attemptId param exists and is valid
+    // - If invalid, return 400 Bad Request
+
+    // 3. Fetch Attempt
+    // - Fetch attempt by ID
+    // - If not found, return 404 Not Found
+
+    // 4. Authorization
+    // - Ensure attempt.userId === authenticated user
+    // - If not, return 403 Forbidden
+
+    // 5. Enforce Invariant: SUBMITTED only
+    // - If attempt.status !== 'SUBMITTED'
+    //   → return 409 Conflict
+
+    // 6. Success Response
+    return res.status(200).json({
+      attemptId: 'attempt_id',
+      status: 'SUBMITTED',
+      score: 42,
+      submittedAt: 'timestamp'
+    });
+
+  } catch (err) {
+    // 7. Error Handling
+    // - Log internally
+    // - Return generic 500 error
+    return res.status(500).json({
+      message: 'Failed to fetch attempt result'
+    });
+  }
+}
