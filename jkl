@@ -1,0 +1,23 @@
+[33mcommit 26fc29d8421b29cb55e6486b0d514276fe1d124d[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmaster[m[33m)[m
+Author: MrUnikPrince <opuniqueprince@gmail.com>
+Date:   Fri Jan 16 23:10:11 2026 +0530
+
+    feat: add authentication middleware and role-based route guards
+
+[33mcommit 73a76b38c025e0f22e984c9932b54a72db177a67[m
+Author: MrUnikPrince <opuniqueprince@gmail.com>
+Date:   Fri Jan 16 12:38:34 2026 +0530
+
+    feat: add attempt result retrieval API
+
+[33mcommit e6c3db27bb49ab4304c1f48b6b27cd61a957de84[m
+Author: MrUnikPrince <opuniqueprince@gmail.com>
+Date:   Fri Jan 16 00:06:33 2026 +0530
+
+    feat: scaffold test and attempt core APIs
+
+[33mcommit 8bcae6c36489ede46cea1a84568a8d50f584bc14[m
+Author: MrUnikPrince <opuniqueprince@gmail.com>
+Date:   Thu Jan 15 22:57:57 2026 +0530
+
+    chore: bootstrap server and scaffold test APIs

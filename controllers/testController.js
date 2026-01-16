@@ -224,4 +224,3 @@ async function startAttempt(req, res) {
         });
     }
 }
-
