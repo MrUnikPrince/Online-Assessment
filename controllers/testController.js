@@ -224,3 +224,8 @@ async function startAttempt(req, res) {
         });
     }
 }
+
+exports.createTest = createTest;
+exports.addQuestionsToTest = addQuestionsToTest;
+exports.publishTest = publishTest;
+exports.startAttempt = startAttempt;

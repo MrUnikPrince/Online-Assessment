@@ -1,10 +1,12 @@
+require('dotenv').config();
 const express = require('express');
 const app = express();
 const userRoutes = require('./routes/userRoutes');
 const testRoutes = require('./routes/testRoutes');
 const attemptRoutes = require('./routes/attemptRoutes');
 const PORT = process.env.PORT || 8000;
-
+const connectDB = require('./config/db');
+connectDB();
 app.use(express.json());
 
 app.use('/users', userRoutes);
