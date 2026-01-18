@@ -1,3 +1,7 @@
+const mongoose = require('mongoose');
+const Test = require('../models/Test');
+const Attempt = require('../models/Attempt');
+
 exports.getTests = (req, res) => {
     res.json({
         message: "Get all tests",
@@ -179,22 +183,55 @@ async function startAttempt(req, res) {
         // 1. Authentication
         // - Ensure user is authenticated
         // - If not, return 401 Unauthorized
+        const user = req.user;
+        if (!user) {
+            return res.status(401).json({
+                message: 'Unauthorized'
+            });
+        }
 
         // 2. Validate Test ID
         // - Ensure testId param exists and is valid
         // - If invalid, return 400 Bad Request
+        const testId = req.params.id;
+        // Validate ObjectId first to avoid CastError
+        if (!testId || !mongoose.Types.ObjectId.isValid(testId)) {
+            return res.status(400).json({
+                message: 'Invalid Test ID'
+            });
+        }
 
         // 3. Fetch Test
         // - Fetch test by ID
         // - If not found, return 404 Not Found
+        const test = await Test.findById(testId);
+        if (!test) {
+            return res.status(404).json({
+                message: 'Test not found'
+            });
+        }
 
         // 4. Enforce Invariant: Test must be PUBLISHED
         // - If test.status !== 'PUBLISHED'
         //   → return 409 Conflict
+        if (test.status !== 'PUBLISHED') {
+            return res.status(409).json({
+                message: 'Test is not published'
+            });
+        }
 
         // 5. Enforce Invariant: One attempt per user per test
         // - Check if an attempt already exists for (userId, testId)
         // - If exists, return 409 Conflict
+        const existingAttempt = await Attempt.findOne({
+            userId: user._id,
+            testId: test._id
+        });
+        if (existingAttempt) {
+            return res.status(409).json({
+                message: 'You have already attempted this test'
+            });
+        }
 
         // 6. Create Attempt
         // - status = 'IN_PROGRESS'
@@ -202,23 +239,42 @@ async function startAttempt(req, res) {
         // - expiresAt = startedAt + test.durationSeconds
         // - capture testSnapshot
         // - associate userId and testId
+        const startedAt = new Date();
+        const attempt = new Attempt({
+            userId: user._id,
+            testId: test._id,
+            status: 'IN_PROGRESS',
+            startedAt: startedAt,
+            expiresAt: new Date(startedAt.getTime() + test.durationSeconds * 1000),
+            testSnapshot: {
+                title: test.title,
+                durationSeconds: test.durationSeconds,
+                questions: test.questions.map(q => ({
+                    text: q.text,
+                    options: q.options,
+                    correctAnswer: q.correctAnswer,
+                }))
+            }
+        });
 
         // 7. Persist Attempt
         // - Save attempt safely
         // - Handle persistence failure
+        await attempt.save();
 
         // 8. Success Response
         return res.status(201).json({
-            attemptId: 'generated_attempt_id',
-            status: 'IN_PROGRESS',
-            startedAt: 'timestamp',
-            expiresAt: 'timestamp'
+            attemptId: attempt._id,
+            status: attempt.status,
+            startedAt: attempt.startedAt,
+            expiresAt: attempt.expiresAt
         });
 
     } catch (err) {
         // 9. Error Handling
         // - Log error internally
         // - Return generic 500 error
+        console.error('startAttempt error', err);
         return res.status(500).json({
             message: 'Failed to start attempt'
         });
