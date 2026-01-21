@@ -190,18 +190,41 @@ async function publishTest(req, res) {
         // - Ensure user is authenticated
         // - Ensure user role === 'ADMIN'
         // - If not, return 403 Forbidden
+        const user = req.user;
+        if (!user || user.role !== 'ADMIN') {
+            return res.status(403).json({
+                message: 'Forbidden'
+            });
+        }
 
         // 2. Validate Test ID
         // - Ensure testId param exists
         // - If invalid format, return 400 Bad Request
+        const testId = req.params.id;
+        if (!testId || !mongoose.Types.ObjectId.isValid(testId)) {
+            return res.status(400).json({
+                message: 'Invalid test ID'
+            });
+        }
 
         // 3. Fetch Test
         // - Fetch test by ID
         // - If not found, return 404 Not Found
+        const test = await Test.findById(testId);
+        if (!test) {
+            return res.status(404).json({
+                message: 'Test not found'
+            });
+        }
 
         // 4. Enforce Invariant: One-way publish
         // - If test.status === 'PUBLISHED'
         //   → reject with 409 Conflict (already published)
+        if (test.status === 'PUBLISHED') {
+            return res.status(409).json({
+                message: 'Test is already published'
+            });
+        }
 
         // 5. Pre-publish Validation
         // - Ensure test has at least one question
@@ -210,32 +233,59 @@ async function publishTest(req, res) {
         //   - valid correctAnswer index
         //   - positive marks
         // - If validation fails, return 400 Bad Request
+        if (!Array.isArray(test.questions) || test.questions.length === 0) {
+            return res.status(400).json({
+                message: 'Test must have at least one question'
+            });
+        }
+
+        for (const q of test.questions) {
+            if (
+                !q.options ||
+                q.options.length < 2 ||
+                typeof q.correctAnswer !== 'number' ||
+                q.correctAnswer < 0 ||
+                q.correctAnswer >= q.options.length ||
+                !q.marks ||
+                q.marks <= 0
+            ) {
+                return res.status(400).json({
+                    message: `Invalid question data: ${q.text || 'Unknown question'}`
+                });
+            }
+        }
+
 
         // 6. Publish Test
         // - Set status = 'PUBLISHED'
         // - Set publishedAt = current server time
         // - Do NOT modify questions after this point
+        test.status = 'PUBLISHED';
+        test.publishedAt = new Date();
 
         // 7. Persist Changes
         // - Save updated test
         // - Handle DB failure safely
+        await test.save();
 
         // 8. Success Response
         // - Return 200 OK
         // - Return testId, status, publishedAt
         return res.status(200).json({
-            testId: 'test_id',
-            status: 'PUBLISHED',
-            publishedAt: 'timestamp'
-        });
+            testId: test._id,
+            status: test.status,
+            publishedAt: test.publishedAt
+        })
 
     } catch (err) {
         // 9. Error Handling
         // - Log internally
         // - Return generic 500 error
+        console.error('publishTest error', err);
         return res.status(500).json({
             message: 'Failed to publish test'
         });
+
     }
 }
 
