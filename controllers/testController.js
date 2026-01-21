@@ -20,13 +20,24 @@ async function createTest(req, res) {
         // - Ensure user is authenticated
         // - Ensure user role === 'ADMIN'
         // - If not, return 403 Forbidden
+        const user = req.user;
+        if (!user || user.role !== 'ADMIN') {
+            return res.status(403).json({
+                message: 'Forbidden'
+            });
+        }
 
         // 2. Input Validation
         // - Validate title exists and is non-empty
         // - Validate durationSeconds exists and >= 60
         // - Reject any client-controlled fields like:
         //   status, publishedAt, questions
-
+        const { title, description, durationSeconds } = req.body;
+        if (!title || typeof durationSeconds !== 'number' || durationSeconds < 60) {
+            return res.status(400).json({
+                message: 'Invalid input'
+            });
+        }
         // 3. Create Draft Test
         // - Initialize test with:
         //   - title
@@ -35,23 +46,32 @@ async function createTest(req, res) {
         //   - status = 'DRAFT'
         // - Do NOT add questions here
         // - Do NOT allow publish here
+        const test = new Test({
+            title,
+            description,
+            durationSeconds,
+            status: 'DRAFT'
+        });
 
         // 4. Persist Test
         // - Save test to database
         // - Handle persistence failure safely
+        await test.save();
 
         // 5. Success Response
         // - Return 201 Created
         // - Return testId and status only
         return res.status(201).json({
-            testId: 'generated_test_id',
-            status: 'DRAFT'
+            testId: test._id,
+            status: test.status
         });
+
 
     } catch (err) {
         // 6. Error Handling
         // - Log error internally
         // - Return generic 500 response
+        console.error('createTest error', err);
         return res.status(500).json({
             message: 'Failed to create test'
         });
@@ -67,19 +87,41 @@ async function addQuestionsToTest(req, res) {
         // - Ensure user is authenticated
         // - Ensure user role === 'ADMIN'
         // - If not, return 403 Forbidden
+        const user = req.user;
+        if (!user || user.role !== 'ADMIN') {
+            return res.status(403).json({
+                message: 'Forbidden'
+            });
+        }
 
         // 2. Validate Test ID
         // - Ensure testId param exists
         // - If invalid format, return 400 Bad Request
+        const testId = req.params.id;
+        if (!testId || !mongoose.Types.ObjectId.isValid(testId)) {
+            return res.status(400).json({
+                message: 'Invalid test ID'
+            });
+        }
 
         // 3. Fetch Test
         // - Fetch test by ID
         // - If not found, return 404 Not Found
+        const test = await Test.findById(testId);
+        if (!test) {
+            return res.status(404).json({
+                message: 'Test not found'
+            });
+        }
 
         // 4. Enforce Invariant: DRAFT only
         // - If test.status === 'PUBLISHED'
         //   → reject with 409 Conflict (immutable resource)
-
+        if (test.status === 'PUBLISHED') {
+            return res.status(409).json({
+                message: 'Test is already published'
+            });
+        }
         // 5. Validate Request Payload
         // - Ensure questions array exists and is non-empty
         // - For each question:
@@ -88,28 +130,51 @@ async function addQuestionsToTest(req, res) {
         //   - correctAnswer index is valid
         //   - marks is positive
         // - Reject malformed payloads (400)
-
+        const { questions } = req.body;
+        if (!questions || !Array.isArray(questions) || questions.length === 0) {
+            return res.status(400).json({
+                message: 'Invalid questions payload'
+            });
+        }
+        for (const q of questions) {
+            if (
+                !q.text ||
+                !q.options ||
+                !Array.isArray(q.options) ||
+                q.options.length < 2 ||
+                typeof q.correctAnswer !== 'number' ||
+                q.correctAnswer < 0 ||
+                q.correctAnswer >= q.options.length ||
+                !q.marks ||
+                q.marks <= 0
+            ) {
+                return res.status(400).json({
+                    message: 'Invalid question format'
+                });
+            }
+        }
         // 6. Apply Question Changes
         // - Add or replace questions on the test
         // - Do NOT allow partial publish logic here
         // - Do NOT evaluate anything here
-
+        test.questions = questions;
         // 7. Persist Changes
         // - Save updated test
         // - Handle DB failures safely
-
+        await test.save();
         // 8. Success Response
         // - Return 200 OK
         // - Return testId and number of questions added
         return res.status(200).json({
-            testId: 'test_id',
-            totalQuestions: 10
+            testId: test._id,
+            totalQuestions: test.questions.length
         });
 
     } catch (err) {
         // 9. Error Handling
         // - Log internally
         // - Return generic 500 error
+        console.error('addQuestionsToTest error', err);
         return res.status(500).json({
             message: 'Failed to update test questions'
         });
