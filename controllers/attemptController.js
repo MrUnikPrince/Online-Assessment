@@ -133,26 +133,60 @@ async function submitAttempt(req, res) {
     // 1. Authentication
     // - Ensure user is authenticated
     // - If not, return 401 Unauthorized
+    const { user } = req;
+    if (!user) {
+      return res.status(401).json({
+        message: 'Unauthorized'
+      });
+    }
 
     // 2. Validate Attempt ID
     // - Ensure attemptId param exists and is valid
     // - If invalid, return 400 Bad Request
+    const attemptId = req.params.id;
+    if (!attemptId || !mongoose.Types.ObjectId.isValid(attemptId)) {
+      return res.status(400).json({
+        message: 'Invalid attempt ID'
+      });
+    }
 
     // 3. Fetch Attempt
     // - Fetch attempt by ID
     // - If not found, return 404 Not Found
+    const attempt = await Attempt.findById(attemptId);
+    if (!attempt) {
+      return res.status(404).json({
+        message: 'Attempt not found'
+      });
+    }
 
     // 4. Authorization
     // - Ensure attempt.userId === authenticated user
     // - If not, return 403 Forbidden
+    if (attempt.userId.toString() !== user._id.toString()) {
+      return res.status(403).json({
+        message: 'Forbidden'
+      });
+    }
 
     // 5. Enforce Invariant: IN_PROGRESS only
-    // - If attempt.status === 'SUBMITTED'
+    // - If attempt.status !== 'IN_PROGRESS'
     //   → return 409 Conflict
+    if (attempt.status !== 'IN_PROGRESS') {
+      return res.status(409).json({
+        message: 'Attempt is not in progress'
+      });
+    }
 
     // 6. Enforce Timing
     // - If current time > attempt.expiresAt
     //   → decide auto-submit or reject
+    const currentTime = Date.now();
+    if (currentTime > attempt.expiresAt) {
+      // Auto-submit: Proceed to submission logic, but ensure we don't save any NEW answers (handled by other endpoints being blocked/rejected)
+      // Just fall through to submission
+      console.log(`Auto-submitting expired attempt ${attemptId}`);
+    }
 
     // 7. Atomic Submission Block (Conceptual)
     // - Freeze selectedAnswers
@@ -161,22 +195,29 @@ async function submitAttempt(req, res) {
     // - Set submittedAt = server time
     // - Set score
 
+    attempt.status = 'SUBMITTED';
+    attempt.submittedAt = new Date();
+    attempt.score = calculateScore(attempt.selectedAnswers, attempt.testSnapshot);
+
     // 8. Persist Atomically
     // - Save attempt
     // - Ensure partial updates cannot occur
+    await attempt.save();
 
     // 9. Success Response
     return res.status(200).json({
-      attemptId: 'attempt_id',
+      message: 'Attempt submitted successfully',
+      attemptId: attempt._id,
       status: 'SUBMITTED',
-      score: 42,
-      submittedAt: 'timestamp'
+      score: attempt.score,
+      submittedAt: attempt.submittedAt
     });
 
   } catch (err) {
     // 10. Error Handling
     // - Log internally
     // - Return generic 500 error
+    console.error('submitAttempt error', err);
     return res.status(500).json({
       message: 'Failed to submit attempt'
     });
@@ -229,3 +270,44 @@ async function getAttemptResult(req, res) {
 exports.saveAnswer = saveAnswer;
 exports.submitAttempt = submitAttempt;
 exports.getAttemptResult = getAttemptResult;
+
+/**
+ * Helper to calculate score based on selected answers and test snapshot.
+ * @param {Array} selectedAnswers - Array of { questionId, selectedOption }
+ * @param {Object} testSnapshot - Snapshot containing questions array
+ * @returns {Number} Calculated score
+ */
+function calculateScore(selectedAnswers, testSnapshot) {
+  let score = 0;
+  if (!testSnapshot || !testSnapshot.questions) {
+    return 0;
+  }
+
+  // Map questionId to correct answer for O(1) lookup or just iterate
+  // Since we need to iterate questions anyway to sum up score?
+  // Or iterate answers?
+  // Usually score is based on correct answers.
+
+  // Create a map of questionId -> correctOptionIndex
+  const questionMap = new Map();
+  testSnapshot.questions.forEach(q => {
+    // Assuming correctAnswer is the index of the correct option
+    if (q._id && typeof q.correctAnswer === 'number') {
+      questionMap.set(q._id.toString(), q.correctAnswer);
+    }
+  });
+
+  // Iterate selected answers
+  if (Array.isArray(selectedAnswers)) {
+    selectedAnswers.forEach(ans => {
+      if (ans.questionId && typeof ans.selectedOption === 'number') {
+        const correctOption = questionMap.get(ans.questionId.toString());
+        if (correctOption !== undefined && ans.selectedOption === correctOption) {
+          score++;
+        }
+      }
+    });
+  }
+
+  return score;
+}
