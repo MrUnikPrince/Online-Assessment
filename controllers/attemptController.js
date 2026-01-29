@@ -133,7 +133,7 @@ async function submitAttempt(req, res) {
     // 1. Authentication
     // - Ensure user is authenticated
     // - If not, return 401 Unauthorized
-    const { user } = req;
+    const { user } = req.user;
     if (!user) {
       return res.status(401).json({
         message: 'Unauthorized'
@@ -232,35 +232,64 @@ async function getAttemptResult(req, res) {
     // 1. Authentication
     // - Ensure user is authenticated
     // - If not, return 401 Unauthorized
+    const user = req.user;
+    if (!user) {
+      return res.status(401).json({
+        message: 'Unauthorized'
+      });
+    }
 
     // 2. Validate Attempt ID
     // - Ensure attemptId param exists and is valid
     // - If invalid, return 400 Bad Request
+    const attemptId = req.params.id;
+    if (!attemptId || !mongoose.Types.ObjectId.isValid(attemptId)) {
+      return res.status(400).json({
+        message: 'Invalid attempt ID'
+      });
+    }
 
     // 3. Fetch Attempt
     // - Fetch attempt by ID
     // - If not found, return 404 Not Found
+    const attempt = await Attempt.findById(attemptId);
+    if (!attempt) {
+      return res.status(404).json({
+        message: 'Attempt not found'
+      });
+    }
 
     // 4. Authorization
     // - Ensure attempt.userId === authenticated user
     // - If not, return 403 Forbidden
+    if (attempt.userId.toString() !== user._id.toString()) {
+      return res.status(403).json({
+        message: 'Forbidden'
+      });
+    }
 
     // 5. Enforce Invariant: SUBMITTED only
     // - If attempt.status !== 'SUBMITTED'
     //   → return 409 Conflict
+    if (attempt.status !== 'SUBMITTED') {
+      return res.status(409).json({
+        message: 'Attempt is not submitted'
+      });
+    }
 
     // 6. Success Response
     return res.status(200).json({
-      attemptId: 'attempt_id',
-      status: 'SUBMITTED',
-      score: 42,
-      submittedAt: 'timestamp'
+      attemptId: attempt._id,
+      status: attempt.status,
+      score: attempt.score,
+      submittedAt: attempt.submittedAt
     });
 
   } catch (err) {
     // 7. Error Handling
     // - Log internally
     // - Return generic 500 error
+    console.error('getAttemptResult error', err);
     return res.status(500).json({
       message: 'Failed to fetch attempt result'
     });
