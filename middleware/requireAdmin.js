@@ -6,6 +6,11 @@ function requireAdmin(req, res, next) {
 
     // If req.user.role !== 'ADMIN'
     //   → return 403 Forbidden
+    if (req.user.role !== 'ADMIN') {
+        return res.status(403).json({
+            message: 'Forbidden'
+        });
+    }
 
     next();
 }

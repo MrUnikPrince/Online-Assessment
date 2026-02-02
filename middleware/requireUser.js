@@ -5,6 +5,11 @@ function requireUser(req, res, next) {
 
     // If req.user.role !== 'USER'
     //   → return 403 Forbidden
+    if (req.user.role !== 'USER') {
+        return res.status(403).json({
+            message: 'Forbidden'
+        });
+    }
 
     next();
 }
