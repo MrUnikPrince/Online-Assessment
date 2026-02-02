@@ -13,9 +13,9 @@ This project prioritizes **correctness** and **backend control** over UI complex
 
 ### Core Design Concepts
 
--   **🛡️ Backend as Source of Truth**: All timing (`startedAt`, `expiresAt`) is enforced by the server. Client input is never trusted for evaluation.
--   **🔄 State-Driven System**: Attempts move through strict states: `IN_PROGRESS` → `SUBMITTED`. Invalid transitions are rejected.
--   **📸 Test Snapshotting**: When an attempt starts, a snapshot of the test (questions, correct answers) is stored with the attempt. This ensures deterministic evaluation and protection against admin changes during a live test.
+-   ** Backend as Source of Truth**: All timing (`startedAt`, `expiresAt`) is enforced by the server. Client input is never trusted for evaluation.
+-   ** State-Driven System**: Attempts move through strict states: `IN_PROGRESS` → `SUBMITTED`. Invalid transitions are rejected.
+-   ** Test Snapshotting**: When an attempt starts, a snapshot of the test (questions, correct answers) is stored with the attempt. This ensures deterministic evaluation and protection against admin changes during a live test.
 
 ##  Getting Started
 
@@ -28,7 +28,7 @@ This project prioritizes **correctness** and **backend control** over UI complex
 
 1.  **Clone the repository**
     ```bash
-    git clone <repository_url>
+    git clone https://github.com/MrUnikPrince/Online-Assessment
     cd online-test-assessment
     ```
 
