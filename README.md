@@ -1,4 +1,4 @@
-# 📝 Online Assessment Platform — Backend
+#  Online Assessment Platform — Backend
 
 > A robust, backend-focused online assessment system designed to enforce test integrity, time-bound attempts, and state-driven evaluation.
 
@@ -7,7 +7,7 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)
 ![JWT](https://img.shields.io/badge/JWT-black?style=for-the-badge&logo=jsonwebtokens)
 
-## 📌 Overview
+##  Overview
 
 This project prioritizes **correctness** and **backend control** over UI complexity. It serves as a defensible, honest system to practice real backend invariants, handling failure cases, and ensuring fairness in online testing.
 
@@ -17,7 +17,7 @@ This project prioritizes **correctness** and **backend control** over UI complex
 -   **🔄 State-Driven System**: Attempts move through strict states: `IN_PROGRESS` → `SUBMITTED`. Invalid transitions are rejected.
 -   **📸 Test Snapshotting**: When an attempt starts, a snapshot of the test (questions, correct answers) is stored with the attempt. This ensures deterministic evaluation and protection against admin changes during a live test.
 
-## 🚀 Getting Started
+##  Getting Started
 
 ### Prerequisites
 
@@ -54,16 +54,16 @@ This project prioritizes **correctness** and **backend control** over UI complex
     npx nodemon index.js
     ```
 
-## 🛠️ API Reference
+##  API Reference
 
-### 🔐 Authentication (`/users`)
+###  Authentication (`/users`)
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `POST` | `/users/register` | Register a new user |
 | `POST` | `/users/login` | Login and receive a JWT |
 
-### 📝 Tests (`/tests`)
+###  Tests (`/tests`)
 
 | Method | Endpoint | Description | Access |
 | :--- | :--- | :--- | :--- |
@@ -72,7 +72,7 @@ This project prioritizes **correctness** and **backend control** over UI complex
 | `POST` | `/tests/:id/publish` | Publish a test (makes it immutable) | **Admin** |
 | `PUT` | `/tests/:id/questions` | Add/Update questions in a draft | **Admin** |
 
-### ✍️ Attempts (`/attempts`)
+###  Attempts (`/attempts`)
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
@@ -81,7 +81,7 @@ This project prioritizes **correctness** and **backend control** over UI complex
 | `POST` | `/attempts/:id/submit` | Finalize submission |
 | `GET` | `/attempts/:id/result` | View score and results (after submit) |
 
-## 👥 User Roles
+##  User Roles
 
 ### Admin
 -   Create and manage tests.
@@ -94,13 +94,13 @@ This project prioritizes **correctness** and **backend control** over UI complex
 -   Auto-submit on timeout.
 -   View results immediately after submission.
 
-## 🔒 Security
+##  Security
 
 -   **Password Hashing**: Bcrypt is used for secure password storage.
 -   **Authentication**: JWT (JSON Web Tokens) for stateless authentication.
 -   **Authorization**: Role-based access control (RBAC) middleware for Admin/User routes.
 
-## 🔮 Future Scope
+##  Future Scope
 -   Refresh tokens for long-lived sessions.
 -   Rate limiting for API protection.
 -   Email verification.
